@@ -1,0 +1,25 @@
+/simreader
+RPMS/
+.mb2
+Makefile
+documentation.list
+*.o
+moc_*.cpp
+moc_*.h
+*.pro.user
+installroot/
+tests/*/Makefile
+tests/*/*.o
+tests/*/moc_*
+tests/**/fakeofono
+tests/**/tst_simreader
+tests/**/runner
+
+# test harness artifacts
+tests/.busrun/
+tests/tst_simreader
+tests/Makefile
+tests/*.o
+tests/moc_*
+tests/tst_simreader.moc
+tests/.qmake.stash

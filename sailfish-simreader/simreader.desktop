@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=SIM Reader
+Comment=Read and decode the SIM in the phone
+Icon=simreader
+Exec=/usr/bin/simreader
+X-Nemo-Application-Type=no-invoker
+
+[X-Sailjail]
+# Reads the SIM through ofono on the system bus, which the app sandbox
+# blocks. This is a personal lab tool, not a Store app, so the sandbox is
+# turned off to let it talk to ofono the way the dialer and Settings do.
+Sandboxing=Disabled
