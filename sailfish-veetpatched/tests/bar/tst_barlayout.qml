@@ -103,6 +103,16 @@ Item {
             var taps = find(own, "homeStatusBarTaps")
             verify(taps.visible && taps.enabled, "the home screen's status bar still does")
 
+            // Pulling the switcher down (close mode's "Close all" menu) slides
+            // the home screen's status bar down; the bar goes with it, so the
+            // menu shows above it. Scrolling up, the bar stays over the notch.
+            own.y = 120
+            compare(bar.mapToItem(home, 0, 0).y, 120, "pulled down: the bar slides down with it")
+            own.y = -60
+            compare(bar.mapToItem(home, 0, 0).y, 0, "scrolled up: the bar stays over the notch")
+            own.y = 0
+            compare(bar.mapToItem(home, 0, 0).y, 0, "and back at the top")
+
             own.updatesEnabled = false
             verify(!bar.visible, "no bar while the home screen's status bar is off display")
             compare(own.opacity, 1, "it's back")
@@ -128,6 +138,7 @@ Item {
             var bar = layout({ screen: 560, x: 265, w: 30, corner: 24, battery: 34, left: 1, right: 3 })
             verify(bar.visible, "an app open: the bar")
             compare(bar.homeStatusBar, null, "the app layer has no home status bar to fade")
+            compare(bar.y, 0, "nor one to follow: it stays at the top of the app")
             host.window = null
             verify(!bar.visible, "no app open: no bar")
             host.window = ({})

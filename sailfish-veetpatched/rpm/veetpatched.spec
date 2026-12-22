@@ -1,6 +1,6 @@
 Name:       veetpatched
 Summary:    Small changes to Sailfish OS, on and off with a switch
-Version:    0.4.0
+Version:    0.4.1
 Release:    1
 License:    MIT
 URL:        https://github.com/VeetAlat/VeetAlat
@@ -70,6 +70,12 @@ systemctl daemon-reload || :
 /usr/lib/systemd/system/veetpatched.service
 
 %changelog
+* Tue Dec 22 2026 Valatalo - 0.4.1-1
+- StatusBar on the home screen: the bar slides down with the home
+  screen's own status bar when you pull the app switcher or the events
+  view down, so their pull-down menus (close mode's "Close all") show
+  above it again instead of hiding behind it.
+
 * Tue Dec 22 2026 Valatalo - 0.4.0-1
 - New patch, StatusBar on the home screen: the same black bar over the
   notch on the home screen, in place of its own status bar (which only

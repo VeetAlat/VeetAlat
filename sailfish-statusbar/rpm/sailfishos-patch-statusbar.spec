@@ -1,6 +1,6 @@
 Name:       sailfishos-patch-statusbar
 Summary:    StatusBar: a black bar with the time and status over the notch
-Version:    0.3.0
+Version:    0.3.1
 Release:    1
 BuildArch:  noarch
 License:    MIT
@@ -55,6 +55,12 @@ fi
 %{_datadir}/%{name}
 
 %changelog
+* Tue Dec 22 2026 Valatalo - 0.3.1-1
+- On the home screen, the bar slides down with the home screen's own
+  status bar when you pull the app switcher or the events view down, so
+  their pull-down menus (close mode's "Close all") show above it again
+  instead of hiding behind it.
+
 * Tue Dec 22 2026 Valatalo - 0.3.0-1
 - The bar on the home screen too, in place of the home screen's own
   status bar (which only fades out, so everything laid out by it stays

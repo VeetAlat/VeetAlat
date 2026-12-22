@@ -35,7 +35,9 @@ Made by Valatalo.
     only fades: it keeps its size, which the launcher, the events view and
     the notification banners are laid out by, and a tap at the top still
     hints the top menu. When the bar hides (phone on its side, or the bar
-    failed to load), it's back as it was.
+    failed to load), it's back as it was. Pulling the app switcher or
+    the events view down slides the bar down with it, so their pull-down
+    menus (close mode's **Close all**) show above the bar.
 - **The bar** is in the package's own folder,
   `/usr/share/sailfishos-patch-statusbar/`:
   - `NotchStatusBar.qml`: the bar. Left of the notch, its own clock and
@@ -64,7 +66,7 @@ Made by Valatalo.
    with both, you'd get two bars.
 2. Install **Patchmanager** (from Chum or OpenRepos).
 3. Install the package:
-   `devel-su pkcon install-local sailfishos-patch-statusbar-0.3.0-1.noarch.rpm`
+   `devel-su pkcon install-local sailfishos-patch-statusbar-0.3.1-1.noarch.rpm`
 4. Settings → Patchmanager → **StatusBar** → Apply, then restart the home
    screen (Patchmanager offers to).
 

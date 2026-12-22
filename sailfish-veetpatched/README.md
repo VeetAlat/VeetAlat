@@ -31,6 +31,10 @@ Made by Valatalo.
   the top still hints the top menu. Once the bar hides (the phone on its
   side) or if it ever fails to load, the home screen's own status bar is
   back as it was.
+- **Pull-down menus:** pulling the app switcher or the events view down
+  slides the bar down with the home screen's own status bar, as that one
+  does without the patch, so their menus (close mode's **Close all**)
+  show above it. Scrolling up, the bar stays over the notch.
 - **Not the lock screen**, which keeps its own status bar.
 - **Its report** in the log starts with "home", to tell it from the
   one in apps.
@@ -150,7 +154,7 @@ then restart the phone. Uninstalling VeetPatched does the same first.
 
 ```sh
 ./build-rpm.sh aarch64      # Docker; RPM lands in RPMS/
-devel-su pkcon install-local ~/Downloads/veetpatched-0.4.0-1.aarch64.rpm
+devel-su pkcon install-local ~/Downloads/veetpatched-0.4.1-1.aarch64.rpm
 ```
 
 ## Tests
@@ -215,7 +219,8 @@ for the home screen's status area built like the real one. It checks:
 - on a stand-in home screen patched by the real helper with the real
   block: the bar shows across the top, the home screen's own status bar
   fades out but keeps its size and its tap area, and nothing in the bar
-  takes touches; when the bar hides (status bar off display, or the phone
+  takes touches; the bar slides down with a pull (so pull-down menus
+  show) and stays over the notch when scrolled up; when the bar hides (status bar off display, or the phone
   on its side), the home screen's status bar comes back with its own
   binding, as it was; and the report line says "home".
 

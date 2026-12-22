@@ -116,6 +116,11 @@ Item {
     width: parent ? parent.width : 0
     height: notchHeight
     visible: notchHeight > 0 && upright && hostShows
+    // On the home screen it slides down with the home screen's own status
+    // bar when you pull the app switcher or the events view down, so their
+    // pull-down menus ("Close all" in close mode) show above it, as they do
+    // without the patch. Scrolling up, it stays put over the notch.
+    y: homeStatusBar ? Math.max(0, homeStatusBar.y) : 0
 
     // On the home screen: its own status bar (its clock, battery and
     // icons) fades out while this bar shows. Only its opacity: it keeps
