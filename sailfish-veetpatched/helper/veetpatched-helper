@@ -17,8 +17,9 @@
 # A request is always "ACTION ID TAG": apply/unapply with a patch's id,
 # or status/restart-home with "-"; TAG is a number the answer repeats.
 #
-# A patch is a folder with patch.conf (TARGET, EXPECT, BLOCK, RESTART) and
-# BLOCK, the lines to put in. They go in just before TARGET's last closing
+# A patch is a folder with patch.conf (TARGET, EXPECT, BLOCK, RESTART, and
+# USES: other patches' folders whose files it loads) and BLOCK, the lines
+# to put in. They go in just before TARGET's last closing
 # brace, between "VEETPATCHED:ID:begin" and ":end" comments, so taking a
 # patch out removes exactly those lines; the original is kept in
 # /var/lib/veetpatched/backup and comes back byte for byte.
@@ -41,7 +42,7 @@
 set -u
 umask 022
 
-VERSION=0.3.0
+VERSION=0.4.0
 ROOT=${VP_ROOT:-}
 PATCHES=${VP_PATCHES:-/usr/share/veetpatched/patches}
 STATE=${VP_STATE:-/var/lib/veetpatched}
@@ -109,7 +110,7 @@ valid_id() {
 # Reads a patch's settings (root-owned, from /usr/share) into NAME, TARGET,
 # EXPECT, BLOCK, RESTART, and T, the file as seen from here.
 load() {
-    NAME=; TARGET=; EXPECT=; BLOCK=; RESTART=
+    NAME=; TARGET=; EXPECT=; BLOCK=; RESTART=; USES=
     . "$PATCHES/$1/patch.conf"
     T="$ROOT$TARGET"
 }
@@ -285,7 +286,12 @@ home_line() {
             id=$(basename "$dir")
             valid_id "$id" || continue
             load "$id"
-            for f in "$T" "$PATCHES/$id"/*; do
+            # Its files, and those it loads from other patches' folders.
+            set -- "$T" "$PATCHES/$id"/*
+            for u in $USES; do
+                valid_id "$u" && set -- "$@" "$PATCHES/$u"/*
+            done
+            for f in "$@"; do
                 [ -f "$f" ] || continue
                 [ "$f" = "$T" ] || is_applied "$id" || continue
                 c=$(stat -c %Z "$f" 2> /dev/null) || continue

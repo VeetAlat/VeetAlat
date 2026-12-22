@@ -15,6 +15,11 @@
  * with the phone upright (that's where the notch is on top). Loaded
  * through a Loader: if it fails on some Sailfish version, there's just no
  * bar, and apps work as without the patch.
+ *
+ * The home screen gets the same bar from the patched HomeLayer.qml, next
+ * to its own status bar. There the Loader says when to show (while the
+ * home screen's status bar is on display), and the home screen's own
+ * status bar fades out while this one shows, so nothing is there twice.
  */
 import QtQuick 2.6
 import Sailfish.Silica 1.0
@@ -26,8 +31,17 @@ import "file:///usr/share/lipstick-jolla-home-qt5/statusarea"
 Item {
     id: bar
 
-    // The app layer, from the Loader in AppLayer.qml.
+    // Where it is, from its Loader: the app layer (AppLayer.qml) or the
+    // home screen (HomeLayer.qml).
     readonly property Item hostLayer: parent ? parent.hostLayer : null
+    // When it shows: the home screen's Loader says; in the app layer, while
+    // an app is open.
+    readonly property bool hostShows: !parent ? false
+        : parent.hostShows !== undefined ? parent.hostShows === true
+        : hostLayer !== null && hostLayer.window !== null && hostLayer.window !== undefined
+    // On the home screen, its own status bar: it steps aside while this
+    // bar shows (see the Binding below).
+    readonly property Item homeStatusBar: parent && parent.homeStatusBar ? parent.homeStatusBar : null
     property bool upright: Lipstick.compositor ? Lipstick.compositor.topmostWindowOrientation === Qt.PortraitOrientation : false
 
     // Where the notch is (tests set these).
@@ -101,7 +115,19 @@ Item {
 
     width: parent ? parent.width : 0
     height: notchHeight
-    visible: notchHeight > 0 && upright && hostLayer !== null && hostLayer.window !== null && hostLayer.window !== undefined
+    visible: notchHeight > 0 && upright && hostShows
+
+    // On the home screen: its own status bar (its clock, battery and
+    // icons) fades out while this bar shows. Only its opacity: it keeps
+    // its size, which the launcher, the events view and the notification
+    // banners are laid out by, and a tap there still hints the top menu.
+    // Once this bar hides, or if it never loads, it's back as it was.
+    Binding {
+        target: bar.homeStatusBar
+        when: bar.homeStatusBar !== null && bar.visible
+        property: "opacity"
+        value: 0
+    }
 
     Component.onCompleted: {
         var rows = rowsOf(statusArea, 2, [])
@@ -118,7 +144,7 @@ Item {
     Timer {
         id: report
         interval: 8000
-        onTriggered: console.warn("VeetPatched StatusBar: screen " + bar.width + ", notch " + bar.notchX + "+" + bar.notchWidth
+        onTriggered: console.warn("VeetPatched StatusBar: " + (bar.homeStatusBar ? "home, " : "") + "screen " + bar.width + ", notch " + bar.notchX + "+" + bar.notchWidth
                                   + "x" + bar.notchHeight
                                   + ", battery " + (bar.batteryState === "ok" ? "from " + bar.sourceName(bar.sourceIndex)
                                                     : bar.batteryState === "none" ? "the home screen's" : "still looking")

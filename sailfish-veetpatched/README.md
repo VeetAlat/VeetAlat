@@ -13,6 +13,27 @@ Made by Valatalo.
   mobile signal). It slides with the app when you peek at the home
   screen. Silica apps already keep that strip clear; full-screen apps
   lose it, as Android apps do.
+- **StatusBar on the home screen:** the same bar on the home screen
+  (the app grid, the events view), in place of the home screen's own
+  status bar. A switch of its own: on with StatusBar for the same bar
+  everywhere, or on its own.
+
+## StatusBar on the home screen
+
+- **The bar** is StatusBar's own file, so it looks and fits exactly the
+  same as in apps. Its block, in the home screen's `HomeLayer.qml`, puts
+  it next to the home screen's own status bar, and shows it while that
+  one is on display (the home screen in front, or peeked at).
+- **The home screen's own status bar** (its battery and icons beside the
+  notch, its clock below it) fades out while the bar shows, so nothing is
+  there twice. It only fades: it keeps its size, which the launcher, the
+  events view and the notification banners are laid out by, and a tap at
+  the top still hints the top menu. Once the bar hides (the phone on its
+  side) or if it ever fails to load, the home screen's own status bar is
+  back as it was.
+- **Not the lock screen**, which keeps its own status bar.
+- **Its report** in the log starts with "home", to tell it from the
+  one in apps.
 
 ## How StatusBar fits around the notch
 
@@ -47,12 +68,8 @@ Changes to the home screen only show after it restarts. The app offers
 it after switching a patch, and also whenever the helper finds that the
 home screen started before the patches last changed (after updating
 VeetPatched, for example). It's always in the pull-down menu too.
-Right of it: the right icons (location, VPN, Bluetooth, Wi-Fi, mobile
-signal) at the right edge. If one side doesn't fit next to the notch, it
-shrinks just enough to fit, to 60% at most. Three seconds after the
-home screen starts, it reports how it fitted (the notch, the room on each
-side, how much it shrank, and which battery it shows); VeetPatched's Log
-page shows it the next time the app checks.
+StatusBar on the home screen loads StatusBar's files, so updating those
+counts for it too.
 
 ## How it works
 
@@ -67,15 +84,16 @@ page shows it the next time the app checks.
   request that's a symlink. It writes its answer (`status`, `log`) back
   as the user, so root never writes into a folder the user controls.
 - **What a patch is:** `patch.conf` (the file, a line it must contain, a
-  block) and the block itself. The helper puts the block in just before
+  block, and other patches' folders it loads files from) and the block
+  itself. The helper puts the block in just before
   the file's last closing brace, between `VEETPATCHED:ID:begin`/`end`
   comments. That's more forgiving than a diff: whitespace or a missing
   final newline don't matter.
 - **Taking a patch out** removes exactly those lines, and the original
   (backed up in `/var/lib/veetpatched/backup`) comes back byte for byte.
-- **Safe failure:** StatusBar's block is only a `Loader` for its own file
-  (`/usr/share/veetpatched/patches/statusbar/NotchStatusBar.qml`). If the
-  bar fails, apps still work, just without it.
+- **Safe failure:** each StatusBar block is only a `Loader` for the bar's
+  own file (`/usr/share/veetpatched/patches/statusbar/NotchStatusBar.qml`).
+  If the bar fails, apps and the home screen still work, just without it.
 - **When it starts:** the watcher starts with the user's session
   (`user@100000.service`), so `/home` is mounted (it can be encrypted)
   before it watches.
@@ -132,16 +150,24 @@ then restart the phone. Uninstalling VeetPatched does the same first.
 
 ```sh
 ./build-rpm.sh aarch64      # Docker; RPM lands in RPMS/
-devel-su pkcon install-local ~/Downloads/veetpatched-0.3.0-1.aarch64.rpm
+devel-su pkcon install-local ~/Downloads/veetpatched-0.4.0-1.aarch64.rpm
 ```
 
 ## Tests
 
 ```sh
-sh tests/test_helper.sh       # the helper: 89 checks
-tests/sdk-smoke-test.sh       # the app and the real helper together, in the SDK: 30 checks
-tests/bar-layout-test.sh      # StatusBar's layout, battery and its sources, in the SDK
+sh tests/get-jolla-files.sh   # once: Jolla's own home screen files, see below
+sh tests/test_helper.sh       # the helper: 126 checks
+tests/sdk-smoke-test.sh       # the app and the real helper together, in the SDK: 39 checks
+tests/bar-layout-test.sh      # StatusBar's layout, battery and its sources, in apps and on the home screen, in the SDK
 ```
+
+`get-jolla-files.sh` fetches the home screen's `AppLayer.qml` and
+`HomeLayer.qml` for Sailfish 4.6 and 5.2 from Jolla's public package
+repository into `tests/.jolla/`. They're Jolla's (`HomeLayer.qml` is
+proprietary), so git ignores them. The tests use them when they're
+there; without them, the home screen tests use a stand-in built like
+`HomeLayer.qml` (`tests/fixtures/HomeLayer-standin.qml`).
 
 **The helper's tests:**
 - apply and remove on Sailfish 4.6's `AppLayer.qml` and 5.2's layout
@@ -153,13 +179,19 @@ tests/bar-layout-test.sh      # StatusBar's layout, battery and its sources, in 
   requests are refused;
 - after an OS update, taking a patch out keeps the update;
 - the log has every step with levels and checksums, refused requests
-  are logged without their contents, and the log rotates.
+  are logged without their contents, and the log rotates;
+- StatusBar on the home screen, on the stand-in and on Jolla's own 4.6
+  and 5.2 `HomeLayer.qml`: in at the end of the home screen's root, on
+  with or without StatusBar (each in its own file), and off again byte
+  for byte; and the home screen counts as needing a restart when the
+  bar's files it loads from StatusBar's folder are updated.
 
 They pass on GNU tools, on the SDK target's own tools and on BusyBox.
 
 **The smoke test** runs the app in the SDK with the real helper in a loop
 standing in for systemd. It taps StatusBar's switch on and off through
-the page, and checks the home screen file is the original afterwards.
+the page, then StatusBar on the home screen's, and checks both home
+screen files are the originals afterwards.
 It also checks both logs: the app's requests and answer times, the
 helper's steps, the failed home screen restart and a helper that never
 answers as ERRORs, and the Log page's *Problems only* filter.
@@ -178,10 +210,18 @@ for the home screen's status area built like the real one. It checks:
 - a source that doesn't load, or gives no charge, is skipped for the
   next, and with none the home screen's whole status area shows;
 - the three real sources load;
-- the report line.
+- the report line;
+- in the app layer, the bar shows only with an app open;
+- on a stand-in home screen patched by the real helper with the real
+  block: the bar shows across the top, the home screen's own status bar
+  fades out but keeps its size and its tap area, and nothing in the bar
+  takes touches; when the bar hides (status bar off display, or the phone
+  on its side), the home screen's status bar comes back with its own
+  binding, as it was; and the report line says "home".
 
 **Not testable here:** systemd running the helper on the phone (the units
-pass `systemd-analyze verify`), and the bar on the real screen.
+pass `systemd-analyze verify`), the bar on the real screen, and real taps
+(the SDK can't show a window).
 
 ## Made with AI-assisted tools
 

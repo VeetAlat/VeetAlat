@@ -1,6 +1,8 @@
 #!/bin/sh
 # Tests for helper/veetpatched-helper, on copies of the home screen's
-# AppLayer.qml (Sailfish 4.6's, and 5.2's layout from the phone).
+# AppLayer.qml (Sailfish 4.6's, and 5.2's layout from the phone) and
+# HomeLayer.qml (a stand-in, and Jolla's own 4.6 and 5.2 ones when
+# tests/get-jolla-files.sh has fetched them).
 # Run: sh tests/test_helper.sh   (also runs in the SDK target, on its tools)
 
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,7 +29,7 @@ run() { sh "$H" "$@"; }
 
 for f in AppLayer-4.6.qml AppLayer-5.2.qml AppLayer-no-final-newline.qml AppLayer-crlf.qml; do
     fresh "$f"
-    [ "$(run status | grep "^patch ")" = "patch statusbar not-applied" ]; check "$f: starts not applied" $?
+    [ "$(run status | grep "^patch statusbar ")" = "patch statusbar not-applied" ]; check "$f: starts not applied" $?
     [ "$(run apply statusbar)" = "applied" ]; check "$f: applies" $?
     grep -q 'VEETPATCHED:statusbar:begin' "$T" && grep -q 'source: "file:///usr/share/veetpatched/patches/statusbar/NotchStatusBar.qml"' "$T"
     check "$f: the Loader is in, between markers" $?
@@ -36,7 +38,7 @@ for f in AppLayer-4.6.qml AppLayer-5.2.qml AppLayer-no-final-newline.qml AppLaye
     check "$f: inside the StackLayer, before its closing brace" $?
     cp "$T" "$W/once"
     [ "$(run apply statusbar)" = "applied" ] && cmp -s "$T" "$W/once"; check "$f: applying twice changes nothing" $?
-    [ "$(run status | grep "^patch ")" = "patch statusbar applied" ]; check "$f: status says applied" $?
+    [ "$(run status | grep "^patch statusbar ")" = "patch statusbar applied" ]; check "$f: status says applied" $?
     [ "$(run unapply statusbar)" = "not-applied" ]; check "$f: unapplies" $?
     cmp -s "$T" "$W/original"; check "$f: the original back, byte for byte" $?
     [ "$(run unapply statusbar)" = "not-applied" ] && cmp -s "$T" "$W/original"; check "$f: unapplying twice changes nothing" $?
@@ -54,7 +56,7 @@ sed -i 's/id: appLayer/id: somethingElse/' "$T"; cp "$T" "$W/before"
 out=$(run apply statusbar); [ "${out%% *}" = "failed" ] && cmp -s "$T" "$W/before"; check "the wrong file is refused and left alone" $?
 rm "$T"
 out=$(run apply statusbar); [ "${out%% *}" = "failed" ] && [ ! -e "$T" ]; check "a missing file is reported, nothing created" $?
-[ "$(run status | grep "^patch ")" = "patch statusbar missing" ]; check "status says missing" $?
+[ "$(run status | grep "^patch statusbar ")" = "patch statusbar missing" ]; check "status says missing" $?
 
 # An OS update changed the file after patching: unapply removes just our lines.
 fresh AppLayer-4.6.qml
@@ -90,6 +92,43 @@ fresh AppLayer-4.6.qml
 run apply statusbar > /dev/null; run unapply-all > /dev/null
 cmp -s "$T" "$W/original"; check "unapply-all puts the original back" $?
 run apply nonsense 2> /dev/null; [ $? = 2 ]; check "the command line refuses unknown patches" $?
+
+# --- StatusBar on the home screen (HomeLayer.qml) ---
+HT="$W/root/usr/share/lipstick-jolla-home-qt5/layers/HomeLayer.qml"
+fresh_home() {   # fresh_home <HomeLayer.qml>: a new root with it, and 4.6's AppLayer.qml
+    fresh AppLayer-4.6.qml
+    cp "$1" "$HT"; cp "$1" "$W/home-original"
+}
+homes="$FIX/HomeLayer-standin.qml"
+for v in 4.6.0.13 5.2.0.15; do
+    if [ -f "$HERE/tests/.jolla/$v/HomeLayer.qml" ]; then
+        homes="$homes $HERE/tests/.jolla/$v/HomeLayer.qml"
+    else
+        echo "skip - Jolla's own HomeLayer.qml for $v isn't here (sh tests/get-jolla-files.sh fetches it)"
+    fi
+done
+for h in $homes; do
+    n=${h#"$HERE/tests/"}
+    fresh_home "$h"
+    [ "$(run status | grep "^patch statusbar-home ")" = "patch statusbar-home not-applied" ]; check "$n: starts not applied" $?
+    [ "$(run apply statusbar-home)" = "applied" ]; check "$n: applies" $?
+    grep -q 'VEETPATCHED:statusbar-home:begin' "$HT" && grep -q 'property Item homeStatusBar: statusBar' "$HT" &&
+        grep -q 'source: "file:///usr/share/veetpatched/patches/statusbar/NotchStatusBar.qml"' "$HT"
+    check "$n: the Loader is in, loading StatusBar's bar" $?
+    [ "$(tail -n 1 "$HT")" = "}" ] && [ "$(tail -n 2 "$HT" | head -n 1)" = "    // VEETPATCHED:statusbar-home:end" ]
+    check "$n: in the home screen's root, just before its closing brace" $?
+    cmp -s "$T" "$W/original"; check "$n: the app layer is left alone" $?
+    [ "$(run apply statusbar)" = "applied" ]; check "$n: StatusBar for apps goes on as well" $?
+    ! grep -q 'VEETPATCHED:statusbar:' "$HT" && ! grep -q 'VEETPATCHED:statusbar-home:' "$T"; check "$n: each in its own file" $?
+    run status > "$W/st"; grep -qx "patch statusbar applied" "$W/st" && grep -qx "patch statusbar-home applied" "$W/st"
+    check "$n: status lists both, applied" $?
+    [ "$(run unapply statusbar-home)" = "not-applied" ] && cmp -s "$HT" "$W/home-original"; check "$n: off again, the original back byte for byte" $?
+    run status | grep -qx "patch statusbar applied"; check "$n: StatusBar for apps stays on" $?
+    run unapply statusbar > /dev/null; cmp -s "$T" "$W/original"; check "$n: and comes off too" $?
+done
+fresh_home "$FIX/HomeLayer-standin.qml"
+cp "$FIX/AppLayer-4.6.qml" "$HT"; cp "$HT" "$W/before"
+out=$(run apply statusbar-home); [ "${out%% *}" = "failed" ] && cmp -s "$HT" "$W/before"; check "home: a file that isn't the home screen's is refused and left alone" $?
 
 # --- Logging ---
 L="$W/state/log"
@@ -163,16 +202,31 @@ VP_PATCHES="$W/newer-patches" sh "$H" status | grep -qx "home stale"; check "hom
 run unapply statusbar > /dev/null
 rm -f "$W/state/home-state"
 
+# StatusBar on the home screen loads StatusBar's files: when they're
+# updated, the home screen needs a restart, even with only that one on.
+fresh_home "$FIX/HomeLayer-standin.qml"
+cp -r "$HERE/patches" "$W/p2"
+VP_PATCHES="$W/p2" sh "$H" apply statusbar-home > /dev/null
+sleep 2; fake_home -1
+VP_PATCHES="$W/p2" sh "$H" status | grep -qx "home current"; check "home: current with the home patch on" $?
+touch "$W/p2/statusbar/NotchStatusBar.qml"
+VP_PATCHES="$W/p2" sh "$H" status | grep -qx "home stale"; check "home: stale once the bar it loads from StatusBar's folder is updated" $?
+VP_PATCHES="$W/p2" sh "$H" unapply statusbar-home > /dev/null
+rm -f "$W/state/home-state"
+
 # The home screen's own lines from the journal, into the log.
 mkdir -p "$P/sys/kernel/random"; echo boot-one > "$P/sys/kernel/random/boot_id"
 cat > "$W/journal" << 'EOF'
 [D] unknown:0 - something else entirely
 [W] unknown:0 - VeetPatched StatusBar: screen 540, notch 200+140x40, icon rows found, battery compact (started 10:00:00)
+[W] unknown:0 - VeetPatched StatusBar: home, screen 540, notch 200+140x40, battery from Mce (started 10:00:01)
 [W] unknown:0 - file:///usr/share/veetpatched/patches/statusbar/CompactBattery.qml:12:1: module "Nemo.Mce" is not installed
 EOF
 echo "status - 61" > "$W/out/request"; run serve
 grep -q "INFO  home screen: StatusBar: screen 540, notch 200+140x40, icon rows found, battery compact (started 10:00:00)" "$L"
 check "journal: StatusBar's report goes in the log" $?
+grep -q "INFO  home screen: StatusBar: home, screen 540, notch 200+140x40, battery from Mce (started 10:00:01)" "$L"
+check "journal: and the home screen's bar's" $?
 grep -q "WARN  home screen: .*CompactBattery.qml:12:1: module \"Nemo.Mce\" is not installed" "$L"; check "journal: a QML error in our files is a WARN" $?
 ! grep -q "something else entirely" "$L"; check "journal: nothing else from the home screen" $?
 grep -q "StatusBar: screen 540" "$W/out/log"; check "journal: handed to the app" $?

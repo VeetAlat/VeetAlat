@@ -1,6 +1,6 @@
 Name:       veetpatched
 Summary:    Small changes to Sailfish OS, on and off with a switch
-Version:    0.3.0
+Version:    0.4.0
 Release:    1
 License:    MIT
 URL:        https://github.com/VeetAlat/VeetAlat
@@ -22,7 +22,8 @@ them out again, with a switch for each. The app asks; a small root helper
 VeetPatched, and keeps the original file to put back.
 
 Patches: StatusBar, a black bar over the notch while an app is open, with
-the time and status icons.
+the time and status icons; StatusBar on the home screen, the same bar on
+the home screen.
 Made by Valatalo.
 
 %prep
@@ -69,6 +70,15 @@ systemctl daemon-reload || :
 /usr/lib/systemd/system/veetpatched.service
 
 %changelog
+* Tue Dec 22 2026 Valatalo - 0.4.0-1
+- New patch, StatusBar on the home screen: the same black bar over the
+  notch on the home screen, in place of its own status bar (which only
+  fades out, so everything laid out by it stays put, and a tap there
+  still hints the top menu). A switch of its own.
+- A patch can load files from another's folder (USES in patch.conf); when
+  those are updated, the home screen counts as needing a restart for it.
+- StatusBar's report says "home" for the home screen's bar.
+
 * Thu Nov 12 2026 Valatalo - 0.3.0-1
 - StatusBar, a new way to fit around the notch: left of it, StatusBar's
   own clock and compact battery; right of it, the home screen's status

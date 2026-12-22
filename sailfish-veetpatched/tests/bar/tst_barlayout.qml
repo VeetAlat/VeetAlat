@@ -4,7 +4,8 @@ import Sailfish.Silica 1.0
 
 // Lays out the real StatusArea bar (NotchStatusBar.qml) over notches of
 // different sizes and checks that the clock, the left icons and the right
-// icons never overlap each other or the notch.
+// icons never overlap each other or the notch. Then the same bar on a
+// stand-in home screen patched with the home patch's real block.
 Item {
     id: root
     width: 560
@@ -17,6 +18,13 @@ Item {
         id: loader
         property Item hostLayer: host
         property var fake: ({})
+        width: root.width
+    }
+
+    // The home screen stand-in, patched by the helper with the home patch's
+    // block (bar-layout-test.sh makes FakeHomeLayerPatched.qml).
+    Loader {
+        id: homeLoader
         width: root.width
     }
 
@@ -51,6 +59,81 @@ Item {
             return null
         }
         function clockOf(bar) { return find(bar, "clock") }
+
+        // The patched home screen, and the bar its block loaded, with a
+        // notch and the phone upright (the SDK has neither).
+        function homeBar() {
+            loader.source = ""
+            homeLoader.source = ""
+            homeLoader.source = "FakeHomeLayerPatched.qml"
+            verify(homeLoader.item !== null, "the patched home screen loads")
+            var win = find(homeLoader.item, "statusWindow")
+            verify(win !== null, "its block loads the bar")
+            var bar = win.parent
+            bar.notchX = 200; bar.notchWidth = 160; bar.notchHeight = 40
+            bar.batterySources = ["FakeBattery.qml"]
+            bar.sourcesTried = []
+            bar.sourceIndex = 0
+            bar.upright = true
+            clockOf(bar).width = Math.round(2.5 * Theme.fontSizeSmall)
+            return bar
+        }
+        function touchAreas(item) {
+            var n = item.hasOwnProperty("pressed") && item.hasOwnProperty("acceptedButtons") ? 1 : 0
+            var kids = item.children || []
+            for (var i = 0; i < kids.length; i++) n += touchAreas(kids[i])
+            return n
+        }
+
+        function test_home_bar() {
+            var bar = homeBar(), home = homeLoader.item, own = find(home, "homeStatusBar")
+            verify(bar.visible, "the bar shows on the home screen")
+            compare(bar.homeStatusBar, own, "it has the home screen's own status bar")
+            var p = bar.mapToItem(home, 0, 0)
+            verify(p.x === 0 && p.y === 0 && bar.width === home.width, "across the top of the screen")
+            compare(bar.height, 40, "as tall as the notch")
+            tryCompare(bar, "batteryState", "ok")
+            verify(find(bar, "compactBattery").visible, "with its battery")
+            compare(own.opacity, 0, "the home screen's own status bar steps aside")
+            verify(own.visible && own.height === 80, "faded only: there, its size unchanged")
+            // A tap on the bar goes through to it (to hint the top menu, on the
+            // phone): nothing in the bar takes touches, and its own still does.
+            // (The SDK can't show a window here, so no real taps.)
+            compare(touchAreas(bar), 0, "nothing in the bar takes touches")
+            var taps = find(own, "homeStatusBarTaps")
+            verify(taps.visible && taps.enabled, "the home screen's status bar still does")
+
+            own.updatesEnabled = false
+            verify(!bar.visible, "no bar while the home screen's status bar is off display")
+            compare(own.opacity, 1, "it's back")
+            own.opacityFromY = 0.5
+            compare(own.opacity, 0.5, "with its own binding, as it was")
+            own.updatesEnabled = true
+            verify(bar.visible, "back on display: the bar again")
+            compare(own.opacity, 0, "and it steps aside again")
+            bar.upright = false
+            verify(!bar.visible, "only with the phone upright")
+            compare(own.opacity, 0.5, "the home screen's own one with the phone on its side")
+        }
+
+        function test_home_report() {
+            // The line for the journal says it's the home screen's (the script checks it).
+            var bar = homeBar()
+            wait(8500)
+            verify(bar.visible)
+            homeLoader.source = ""
+        }
+
+        function test_app_layer_needs_an_app() {
+            var bar = layout({ screen: 560, x: 265, w: 30, corner: 24, battery: 34, left: 1, right: 3 })
+            verify(bar.visible, "an app open: the bar")
+            compare(bar.homeStatusBar, null, "the app layer has no home status bar to fade")
+            host.window = null
+            verify(!bar.visible, "no app open: no bar")
+            host.window = ({})
+            verify(bar.visible, "and back with one")
+            loader.source = ""
+        }
 
         function test_layout_data() {
             return [

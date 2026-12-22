@@ -1,6 +1,6 @@
 Name:       sailfishos-patch-statusbar
-Summary:    StatusBar: a black bar with the time and status over the notch in apps
-Version:    0.2.0
+Summary:    StatusBar: a black bar with the time and status over the notch
+Version:    0.3.0
 Release:    1
 BuildArch:  noarch
 License:    MIT
@@ -11,15 +11,17 @@ Requires:   patchmanager
 Requires:   lipstick-jolla-home-qt5
 
 %description
-A Patchmanager patch for Sailfish OS phones with a notch. While an app is
-open with the phone upright, a black bar covers the notch. Left of the
-notch it shows the time and a compact battery (the percentage inside it);
-right of it, the home screen's own status icons (Bluetooth, Wi-Fi, mobile
-signal...), like the bar Android apps get.
+A Patchmanager patch for Sailfish OS phones with a notch. With the phone
+upright, a black bar covers the notch, in apps and on the home screen.
+Left of the notch it shows the time and a compact battery (the percentage
+inside it); right of it, the home screen's own status icons (Bluetooth,
+Wi-Fi, mobile signal...), like the bar Android apps get. On the home
+screen it takes the place of the home screen's own status bar.
 
-The patch adds one Loader to the home screen (AppLayer.qml): it loads the
-bar from this package's own folder, so if the bar fails to load on some
-Sailfish version, apps still work, just without it.
+The patch adds one Loader to each of two home screen files (AppLayer.qml
+for apps, HomeLayer.qml for the home screen): they load the bar from this
+package's own folder, so if the bar fails to load on some Sailfish
+version, everything still works, just without it.
 
 Apply it in Settings -> Patchmanager. Made by Valatalo.
 
@@ -34,6 +36,13 @@ cp patch/patch.json patch/unified_diff.patch %{buildroot}%{_datadir}/patchmanage
 mkdir -p %{buildroot}%{_datadir}/%{name}
 cp qml/*.qml %{buildroot}%{_datadir}/%{name}/
 
+%pre
+# On an update, the old version comes off first, with its own diff. Apply
+# the new one in Patchmanager afterwards.
+if [ $1 -gt 1 ] && [ -x /usr/sbin/patchmanager ]; then
+    /usr/sbin/patchmanager -u %{name} || true
+fi
+
 %preun
 # Take the patch off before its files go.
 if [ $1 -eq 0 ] && [ -x /usr/sbin/patchmanager ]; then
@@ -46,6 +55,13 @@ fi
 %{_datadir}/%{name}
 
 %changelog
+* Tue Dec 22 2026 Valatalo - 0.3.0-1
+- The bar on the home screen too, in place of the home screen's own
+  status bar (which only fades out, so everything laid out by it stays
+  put, and a tap there still hints the top menu). As on the 2026 Jolla
+  Phone, Sailfish OS 5.2; the diff also applies to 4.6's home screen.
+- An update takes the old version off first: apply it again afterwards.
+
 * Thu Nov 12 2026 Valatalo - 0.2.0-1
 - The bar from VeetPatched 0.3.0, as tested on the Jolla Phone: the clock
   and a compact battery left of the notch, the home screen's status icons

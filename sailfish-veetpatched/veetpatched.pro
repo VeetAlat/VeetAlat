@@ -18,7 +18,9 @@ units.files = systemd/veetpatched.path systemd/veetpatched.service
 units.path = /usr/lib/systemd/system
 statusbar.files = patches/statusbar/patch.conf patches/statusbar/block.qml patches/statusbar/NotchStatusBar.qml patches/statusbar/CompactBattery.qml patches/statusbar/BatteryFromMce.qml patches/statusbar/BatteryFromIndicator.qml patches/statusbar/BatteryFromSettings.qml
 statusbar.path = /usr/share/veetpatched/patches/statusbar
-INSTALLS += helper units statusbar
+statusbar_home.files = patches/statusbar-home/patch.conf patches/statusbar-home/block.qml
+statusbar_home.path = /usr/share/veetpatched/patches/statusbar-home
+INSTALLS += helper units statusbar statusbar_home
 
 DISTFILES += \
     qml/veetpatched.qml \

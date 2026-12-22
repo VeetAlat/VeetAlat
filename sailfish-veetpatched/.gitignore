@@ -7,3 +7,6 @@ documentation.list
 .qmake.stash
 RPMS/
 .mb2
+
+# Jolla's own QML, fetched by tests/get-jolla-files.sh (not ours to keep)
+tests/.jolla/
