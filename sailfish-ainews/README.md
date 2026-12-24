@@ -83,7 +83,7 @@ This app has been created using AI generated code (Claude code).
 
 ```sh
 ./build-rpm.sh aarch64      # Docker; the RPM lands in RPMS/
-devel-su pkcon install-local ~/Downloads/ainews-0.1.0-1.aarch64.rpm
+devel-su pkcon install-local ~/Downloads/ainews-0.1.1-1.aarch64.rpm
 ```
 
 The icon is drawn by `icons/make-icon.py`.

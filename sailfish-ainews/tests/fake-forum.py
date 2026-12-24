@@ -3,7 +3,8 @@
 
     fake-forum.py PORT           answers with made-up posts and comments
     fake-forum.py PORT --relay   passes the app's requests on to the real
-                                 forums (needs curl; for a check by hand)
+                                 forums, headers and all, and their answers
+                                 back (needs curl; for a check by hand)
 
 The app posts its GraphQL to /lw and /af. The posts and comments here are
 written for the tests, in the shapes of markup the forums' posts have.
@@ -97,16 +98,46 @@ class Handler(http.server.BaseHTTPRequestHandler):
         forum = self.path.strip("/")
         print("POST %s agent=%s %s" % (forum, self.headers["User-Agent"], body.decode()), flush=True)
         if RELAY:
-            got = subprocess.run(["curl", "-s", "-m", "40", "-H", "Content-Type: application/json",
-                                  "--data-binary", "@-", SITES[forum] + "/graphql"],
-                                 input=body, stdout=subprocess.PIPE)
-            self.reply(200 if got.returncode == 0 else 502, got.stdout)
+            self.relay(forum, body)
+            return
+        # The forums take nothing but this, not even with ";charset=UTF-8".
+        if self.headers["Content-Type"] != "application/json":
+            self.reply(400, b'{"errors":[{"message":"POST body missing, invalid Content-Type, '
+                            b'or JSON object has no keys."}]}')
             return
         request = json.loads(body)
         if "curated" in request["variables"].get("s", {}) and forum == "af":
             self.reply(429, b"slow down")
             return
         self.reply(200, json.dumps({"data": answer(forum, request)}).encode())
+
+    def relay(self, forum, body):
+        """Sends the request on as the app wrote it: tidying it here would
+        hide what the forums don't accept."""
+        command = ["curl", "-s", "-m", "40", "--http1.1", "-D", "-", "--suppress-connect-headers"]
+        for name, value in self.headers.items():
+            if name.lower() not in ("host", "content-length", "connection"):
+                command += ["-H", "%s: %s" % (name, value)]
+        # curl's own additions, unless the app sent them.
+        for name in ("Accept", "User-Agent", "Content-Type"):
+            if name not in self.headers:
+                command += ["-H", name + ":"]
+        got = subprocess.run(command + ["--data-binary", "@-", SITES[forum] + "/graphql"],
+                             input=body, stdout=subprocess.PIPE).stdout
+        status, kept = 502, []
+        while got.startswith(b"HTTP/"):
+            head, _, got = got.partition(b"\r\n\r\n")
+            lines = head.decode("latin-1").split("\r\n")
+            status = int(lines[0].split()[1])
+            kept = [line.split(": ", 1) for line in lines[1:]
+                    if line.lower().startswith(("content-type:", "content-encoding:", "set-cookie:"))]
+        print("ANSWER %s %d, %d bytes %s" % (forum, status, len(got), [k[0] for k in kept]), flush=True)
+        self.send_response(status)
+        for name, value in kept:
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(got)))
+        self.end_headers()
+        self.wfile.write(got)
 
     def do_GET(self):
         print("GET %s agent=%s" % (self.path, self.headers["User-Agent"]), flush=True)

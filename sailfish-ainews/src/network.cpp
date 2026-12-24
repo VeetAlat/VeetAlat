@@ -20,6 +20,11 @@ QNetworkReply *NetworkAccessManager::createRequest(Operation op, const QNetworkR
 {
     QNetworkRequest r(request);
     r.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("AINews (Sailfish OS app)"));
+    // Qt's XMLHttpRequest adds ";charset=UTF-8" to the type, and the forums
+    // answer that with error 400. JSON is always UTF-8 anyway.
+    if (op == PostOperation) {
+        r.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    }
     if (cache() && op == GetOperation) {
         r.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferCache);
     }
