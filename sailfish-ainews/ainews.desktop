@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=AI News
+Comment=LessWrong and the AI Alignment Forum, whole posts and discussions
+Icon=ainews
+Exec=ainews
+X-Nemo-Application-Type=silica-qt5
+
+[X-Sailjail]
+# Needs the network to fetch the two forums' posts, comments and pictures;
+# writes only its own data and cache directories.
+Permissions=Internet
+OrganizationName=org.veetalat
+ApplicationName=ainews

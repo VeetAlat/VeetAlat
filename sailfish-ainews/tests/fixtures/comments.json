@@ -1,0 +1,128 @@
+[
+ {
+  "_id": "commentaaaaaaaaaa",
+  "parentCommentId": null,
+  "postedAt": "2026-12-20T10:00:00.000Z",
+  "baseScore": 5,
+  "af": false,
+  "answer": false,
+  "deleted": false,
+  "retracted": false,
+  "user": {
+   "_id": "uAnn",
+   "displayName": "Ann"
+  },
+  "contents": {
+   "html": "<p>First, and <a href=\"https://www.lesswrong.com/posts/abcdefghijklmnopq/x?commentId=commentbbbbbbbbbb\">see this</a>.</p><blockquote><p>a quote</p></blockquote>"
+  }
+ },
+ {
+  "_id": "commentbbbbbbbbbb",
+  "parentCommentId": null,
+  "postedAt": "2026-12-21T10:00:00.000Z",
+  "baseScore": 50,
+  "af": true,
+  "answer": false,
+  "deleted": false,
+  "retracted": false,
+  "user": {
+   "_id": "uBen",
+   "displayName": "Ben"
+  },
+  "contents": {
+   "html": "<p>Most liked</p>"
+  }
+ },
+ {
+  "_id": "commentcccccccccc",
+  "parentCommentId": "commentaaaaaaaaaa",
+  "postedAt": "2026-12-22T10:00:00.000Z",
+  "baseScore": 1,
+  "af": false,
+  "answer": false,
+  "deleted": false,
+  "retracted": false,
+  "user": {
+   "_id": "uWriter 1",
+   "displayName": "Writer 1"
+  },
+  "contents": {
+   "html": "<p>A reply</p>"
+  }
+ },
+ {
+  "_id": "commentdddddddddd",
+  "parentCommentId": "commentcccccccccc",
+  "postedAt": "2026-12-23T10:00:00.000Z",
+  "baseScore": 2,
+  "af": false,
+  "answer": false,
+  "deleted": false,
+  "retracted": false,
+  "user": {
+   "_id": "uAnn",
+   "displayName": "Ann"
+  },
+  "contents": {
+   "html": "<p>A reply to the reply</p><div class=\"spoilers\"><p>secret</p></div>"
+  }
+ },
+ {
+  "_id": "commenteeeeeeeeee",
+  "parentCommentId": null,
+  "postedAt": "2026-12-19T10:00:00.000Z",
+  "baseScore": 3,
+  "af": false,
+  "answer": false,
+  "deleted": true,
+  "retracted": false,
+  "user": null,
+  "contents": null
+ },
+ {
+  "_id": "commentffffffffff",
+  "parentCommentId": "commenteeeeeeeeee",
+  "postedAt": "2026-12-24T10:00:00.000Z",
+  "baseScore": 1,
+  "af": false,
+  "answer": false,
+  "deleted": false,
+  "retracted": false,
+  "user": {
+   "_id": "uCat",
+   "displayName": "Cat"
+  },
+  "contents": {
+   "html": "<p>Reply to a deleted one</p>"
+  }
+ },
+ {
+  "_id": "commentgggggggggg",
+  "parentCommentId": null,
+  "postedAt": "2026-12-18T10:00:00.000Z",
+  "baseScore": 9,
+  "af": false,
+  "answer": false,
+  "deleted": true,
+  "retracted": false,
+  "user": null,
+  "contents": null
+ },
+ {
+  "_id": "commenthhhhhhhhhh",
+  "parentCommentId": "commentnotinthelist",
+  "postedAt": "2026-12-24T10:00:00.000Z",
+  "baseScore": -3,
+  "af": false,
+  "answer": false,
+  "deleted": false,
+  "retracted": true,
+  "user": {
+   "_id": "uDan",
+   "displayName": "Dan"
+  },
+  "contents": {
+   "html": "<p>Its parent is missing</p>"
+  }
+ }
+]
